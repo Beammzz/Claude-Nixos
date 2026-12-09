@@ -1,18 +1,18 @@
 {
-  "version": "2.1.308",
-  "buildDate": "2026-10-22T03:50:00Z",
-  "commit": "320f66eb8f834be58a10c98283ebef19e3640c37",
+  "version": "2.1.335",
+  "buildDate": "2026-12-02T20:57:21Z",
+  "commit": "fe3dd25ac08756325bbf665f90ef57876334df49",
   "baseUrl": "https://downloads.claude.ai/claude-code-releases",
   "platforms": {
     "linux-arm64": {
       "binary": "claude.zst",
-      "checksum": "6f872ce2362e3485abbd7dcb921514e3319ebe36c2efabb7193f128ed337d8d4",
-      "size": 102117787
+      "checksum": "5a180a546560a4707e0c8a3093a80aad811d0c921343a03b5e5ac33e36845a8f",
+      "size": 145837872
     },
     "linux-x64": {
       "binary": "claude.zst",
-      "checksum": "f8b3641a8d3664420bde0153433e03fd3fad5351a1a12cf6f798ed86c52c9ea9",
-      "size": 103095977
+      "checksum": "e72c0f72b1e357de364e312490db555d1b82818cdbe7304842b9ebdb8d92143c",
+      "size": 149083026
     }
   }
 }

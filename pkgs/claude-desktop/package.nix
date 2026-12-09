@@ -210,13 +210,15 @@ stdenv.mkDerivation (finalAttrs: {
     # ~/.local/share/applications (adds jump-list actions).
     patchLiteral '`/usr/share/applications/''${' "\`$out/share/applications/\''${"
 
-    # The constructor of the Claude Code binary manager evaluates
-    # process.env.CLAUDE_CODE_LOCAL_BINARY but its dev-only body was stripped
-    # from release builds. Restore it so the override path (which already
+    # The constructor of the Claude Code binary manager used to evaluate
+    # process.env.CLAUDE_CODE_LOCAL_BINARY, but its dev-only body is stripped
+    # from release builds (newer releases drop the env reference too, leaving
+    # `}async initLocalBinary(` right after the constructor). Restore the call
+    # at the end of the constructor so the override path (which already
     # exists end-to-end: getLocalBinaryPath -> resolution "local_override")
     # becomes reachable.
-    ccdFrom='process.env.CLAUDE_CODE_LOCAL_BINARY}async initLocalBinary('
-    ccdTo='process.env.CLAUDE_CODE_LOCAL_BINARY&&(this.localBinaryInitPromise=this.initLocalBinary(process.env.CLAUDE_CODE_LOCAL_BINARY))}async initLocalBinary('
+    ccdFrom='}async initLocalBinary('
+    ccdTo=';process.env.CLAUDE_CODE_LOCAL_BINARY&&(this.localBinaryInitPromise=this.initLocalBinary(process.env.CLAUDE_CODE_LOCAL_BINARY))}async initLocalBinary('
     ccdFile=$(grep -rlF -- "$ccdFrom" app/.vite || true)
     if [ -z "$ccdFile" ]; then
       echo "error: CLAUDE_CODE_LOCAL_BINARY hook not found in app.asar; update the patch in package.nix" >&2

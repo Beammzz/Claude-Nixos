@@ -58,12 +58,13 @@ nix fmt                                       # nixfmt; run before committing
      `/usr/bin/secret-tool`, `/usr/bin/update-desktop-database`,
      `/usr/share/applications/…`) are rewritten by `patchLiteral`, which only
      **warns** when a literal disappears.
-   - **The Claude Code hook is mandatory.** The release build keeps
-     `process.env.CLAUDE_CODE_LOCAL_BINARY` in the CCD binary-manager
-     constructor but strips the body. We restore
-     `this.localBinaryInitPromise = this.initLocalBinary(...)`. If the anchor
-     `process.env.CLAUDE_CODE_LOCAL_BINARY}async initLocalBinary(` disappears,
-     the build fails on purpose. Find the new shape with
+   - **The Claude Code hook is mandatory.** The release build strips the
+     dev-only body of the CCD binary-manager constructor (older releases kept a
+     bare `process.env.CLAUDE_CODE_LOCAL_BINARY` there; 18.x dropped it, so only
+     `initLocalBinary` remains). We restore
+     `this.localBinaryInitPromise = this.initLocalBinary(...)` at the end of the
+     constructor by anchoring on `}async initLocalBinary(`. If that anchor
+     disappears, the build fails on purpose. Find the new shape with
      `grep -o '.{300}initLocalBinary.{300}'` in the extracted `.vite/build/*.js`
      and update the patch. Match only on string literals and real property
      names (`localBinaryInitPromise`, `initLocalBinary`); minified identifiers
