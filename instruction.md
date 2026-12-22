@@ -238,6 +238,16 @@ sets this up for the `login` PAM service and for GDM. greetd (tuigreet,
 regreet, …) reuses the `login` stack, so it needs nothing extra. With another
 greeter, set `security.pam.services.<name>.enableGnomeKeyring = true;`.
 
+**Clicking sign-in (or any link) doesn't open the browser.**
+Versions 18.35363.2 and 19.39161.7 of this flake had this bug before the
+xdg-utils fix, so update the flake input first. If it still happens, check that
+a default browser is set and opens from a terminal:
+
+```sh
+xdg-mime query default x-scheme-handler/https   # expect your browser's .desktop file
+xdg-open https://claude.ai
+```
+
 **Sign-in finishes in the browser but the app never notices.**
 Check that the `claude://` handler is registered:
 

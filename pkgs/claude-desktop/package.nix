@@ -7,6 +7,8 @@
 #   * rewriting the few FHS paths hardcoded in app.asar to store paths,
 #   * re-enabling the app's CLAUDE_CODE_LOCAL_BINARY override so the Code tab
 #     runs a Nix-built Claude Code instead of an unpatched downloaded binary,
+#   * keeping xdg-open usable after the app narrows its own PATH, so links
+#     (including browser sign-in) open,
 #   * wrapping the launcher with native Wayland flags.
 {
   lib,
@@ -16,7 +18,9 @@
   asar,
   autoPatchelfHook,
   makeShellWrapper,
+  symlinkJoin,
   wrapGAppsHook3,
+  writeShellScriptBin,
 
   # NEEDED by the bundled ELF files
   alsa-lib,
@@ -91,6 +95,34 @@ let
     (lib.getLib systemd)
     vulkan-loader
   ];
+
+  # At startup the app replaces its PATH with a fixed list of system
+  # directories. That loses the xdg-utils from our wrapper and the per-user
+  # profiles browsers are often installed in, and Electron reports success even
+  # though no browser started. These shims go on the fixed list and give only
+  # xdg-utils the PATH the app was started with, which it saves in
+  # CLAUDE_DESKTOP_STARTED_PATH.
+  xdgShims = symlinkJoin {
+    name = "claude-desktop-xdg-shims";
+    paths =
+      map
+        (
+          tool:
+          writeShellScriptBin tool ''
+            if [ -n "''${CLAUDE_DESKTOP_STARTED_PATH-}" ]; then
+              export PATH="$CLAUDE_DESKTOP_STARTED_PATH"
+            fi
+            unset CLAUDE_DESKTOP_STARTED_PATH CLAUDE_DESKTOP_NARROWED_PATH
+            exec ${lib.getExe' xdg-utils tool} "$@"
+          ''
+        )
+        [
+          "xdg-email"
+          "xdg-mime"
+          "xdg-open"
+          "xdg-settings"
+        ];
+  };
 
   # Single-quoted by escapeShellArgs, so the wrapper script expands
   # ${WAYLAND_DISPLAY:+...} at launch time rather than at build time.
@@ -209,6 +241,19 @@ stdenv.mkDerivation (finalAttrs: {
     # Source of the per-user launcher entry the app writes to
     # ~/.local/share/applications (adds jump-list actions).
     patchLiteral '`/usr/share/applications/''${' "\`$out/share/applications/\''${"
+
+    # Put the xdg-utils shims (see xdgShims) first on the fixed PATH the app
+    # gives itself. Losing this patch breaks browser sign-in silently, so fail
+    # if the app still narrows its PATH but the list has changed shape.
+    pathFrom='["/usr/bin","/bin","/usr/sbin","/sbin","/snap/bin","/run/current-system/sw/bin"'
+    pathTo='["${xdgShims}/bin","/usr/bin","/bin","/usr/sbin","/sbin","/snap/bin","/run/current-system/sw/bin"'
+    for f in $(grep -rlF -- CLAUDE_DESKTOP_NARROWED_PATH app/.vite || true); do
+      if ! grep -qF -- "$pathFrom" "$f"; then
+        echo "error: PATH list not found in $f; update the patch in package.nix" >&2
+        exit 1
+      fi
+      substituteInPlace "$f" --replace-fail "$pathFrom" "$pathTo"
+    done
 
     # The constructor of the Claude Code binary manager used to evaluate
     # process.env.CLAUDE_CODE_LOCAL_BINARY, but its dev-only body is stripped
