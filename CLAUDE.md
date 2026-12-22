@@ -69,6 +69,16 @@ nix fmt                                       # nixfmt; run before committing
      and update the patch. Match only on string literals and real property
      names (`localBinaryInitPromise`, `initLocalBinary`); minified identifiers
      change every release.
+   - **The xdg-utils shims are mandatory too.** Since 18.x the app replaces its
+     own `PATH` with a fixed list of system directories (`/usr/bin`, …,
+     `/run/current-system/sw/bin`), so it loses the wrapper's xdg-utils and
+     per-user profiles. Links and browser sign-in then fail silently, because
+     `shell.openExternal` still resolves. We put `xdgShims` first on that list.
+     They restore the original `PATH` (`CLAUDE_DESKTOP_STARTED_PATH`) for
+     xdg-utils only. The build fails if the app still mentions
+     `CLAUDE_DESKTOP_NARROWED_PATH` but the list has changed shape. To test,
+     call `shell.openExternal` from the *real* app, since a minimal Electron
+     app doesn't narrow its `PATH`.
 3. **The wrapper must be a shell wrapper** (`makeShellWrapper`).
    `wrapGAppsHook3` otherwise brings in the binary wrapper, which passes
    `${WAYLAND_DISPLAY:+--ozone-platform=wayland ...}` literally instead of
